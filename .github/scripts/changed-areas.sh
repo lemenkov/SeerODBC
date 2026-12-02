@@ -3,20 +3,22 @@
 # SPDX-License-Identifier: CC0-1.0
 
 # Decide which parts of tests.yml a change needs, from the files it touches.
-# Prints GitHub step outputs (code=, windows=, macos=), one per line.
+# Prints GitHub step outputs (code=, windows=, macos=, fedora=), one per line.
 #
 # usage: changed-areas.sh [FILE...]   (no FILE: read the names from stdin)
 #
 #   code     the driver, its tests or the build: run every job
 #   windows  Windows packaging: the native and the cross Windows builds
 #   macos    the Homebrew formula: the macOS build, which installs it
+#   fedora   the RPM spec: the Fedora build, which rpmbuilds it
 #
-# A file in none of these (docs, the RPM spec, other workflows) runs nothing.
-# Jobs that a later area needs are a superset: code implies windows and macos.
+# A file in none of these (docs, other workflows) runs nothing.
+# Jobs that a later area needs are a superset: code implies the other three.
 
 code=false
 windows=false
 macos=false
+fedora=false
 
 classify() {
     case "$1" in
@@ -26,6 +28,7 @@ classify() {
             code=true ;;
         packaging/windows/*) windows=true ;;
         packaging/homebrew/*) macos=true ;;
+        packaging/seerodbc.spec | .github/scripts/fedora-rpm.sh) fedora=true ;;
     esac
 }
 
@@ -38,7 +41,9 @@ fi
 if [ "$code" = true ]; then
     windows=true
     macos=true
+    fedora=true
 fi
 echo "code=$code"
 echo "windows=$windows"
 echo "macos=$macos"
+echo "fedora=$fedora"
