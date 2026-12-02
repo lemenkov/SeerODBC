@@ -4075,8 +4075,8 @@ static void check_catalog_names(SQLHDBC dbc)
       "DROP TABLE seer_nxm",
       "CREATE TABLE seer_n_m (id NUMBER PRIMARY KEY)",
       "CREATE TABLE seer_nxm (id NUMBER PRIMARY KEY)",
-      "CREATE TABLE seer_nfk (id NUMBER, CONSTRAINT seer_nfk_fk FOREIGN KEY (id)"
-      " REFERENCES seer_nxm (id))"};
+      ("CREATE TABLE seer_nfk (id NUMBER, CONSTRAINT seer_nfk_fk FOREIGN KEY (id)"
+       " REFERENCES seer_nxm (id))")};
   for (size_t k = 0; k < sizeof ddl / sizeof ddl[0]; k++)
     exec_do(dbc, ddl[k], err, sizeof err);
   char owner[64] = "";

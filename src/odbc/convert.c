@@ -1222,17 +1222,18 @@ size_t seer_odbc_numeric_literal(const char *s, size_t n, char *out, size_t cap)
     neg = s[i++] == '-';
   char dig[160];
   size_t nd = 0, nint = 0;
-  for (; i < n && s[i] >= '0' && s[i] <= '9'; i++, nint++)
-    if (nd < sizeof dig)
-      dig[nd++] = s[i];
-    else
+  for (; i < n && s[i] >= '0' && s[i] <= '9'; i++, nint++) {
+    if (nd >= sizeof dig)
       return 0;
-  if (i < n && s[i] == '.')
-    for (i++; i < n && s[i] >= '0' && s[i] <= '9'; i++)
-      if (nd < sizeof dig)
-        dig[nd++] = s[i];
-      else
+    dig[nd++] = s[i];
+  }
+  if (i < n && s[i] == '.') {
+    for (i++; i < n && s[i] >= '0' && s[i] <= '9'; i++) {
+      if (nd >= sizeof dig)
         return 0;
+      dig[nd++] = s[i];
+    }
+  }
   if (nd == 0)
     return 0;
   long exp = 0;

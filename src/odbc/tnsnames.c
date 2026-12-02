@@ -330,7 +330,8 @@ int seer_tns_lookup(const char *alias, SeerTnsEntry *out, char *searched, size_t
 #endif
   for (int i = 0; i < nd; i++) {
     char path[1024];
-    snprintf(path, sizeof path, "%s/tnsnames.ora", dirs[i]);
+    if (snprintf(path, sizeof path, "%s/tnsnames.ora", dirs[i]) >= (int)sizeof path)
+      continue; /* a directory too long to name the file in: not searched */
     if (searched != NULL && searched_len > 0) {
       size_t l = strlen(searched);
       snprintf(searched + l, searched_len - l, "%s%s", l ? ", " : "", path);
