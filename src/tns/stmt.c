@@ -4770,9 +4770,10 @@ static void fv2_set_error(SeerConn *c, const uint8_t *resp, size_t rlen)
   if (have_status)
     c->last_error_offset = (long)status.position;
   if (msg == NULL && have_status && status.code > 0) {
-    msg = malloc(16);
+    /* "ORA-" + up to 20 characters of a long long + NUL. */
+    msg = malloc(32);
     if (msg != NULL)
-      snprintf(msg, 16, "ORA-%05lld", (long long)status.code);
+      snprintf(msg, 32, "ORA-%05lld", (long long)status.code);
   }
   if (msg != NULL) {
     free(c->last_error);

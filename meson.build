@@ -47,7 +47,10 @@ iconv_dep   = dependency('iconv')   # libc on glibc; libiconv/win-iconv elsewher
 # iconv()'s second argument is 'char **' on glibc and GNU libiconv but
 # 'const char **' on win-iconv (the POSIX/SysV signature, used by e.g. Fedora's
 # mingw stack). Detect which so charset.c can type its input pointer to match and
-# compile cleanly under either - the autotools ICONV_CONST idiom.
+# compile cleanly under either - the autotools ICONV_CONST idiom. Only the
+# pointer-type diagnostic is made fatal: a blanket -Werror also trips on
+# unrelated warnings from the build's CFLAGS (Fedora's _FORTIFY_SOURCE=3 warns
+# at meson's -O0 probe level), and the probe then answers 'const' wrongly.
 iconv_const = ''
 if not cc.compiles('''#include <iconv.h>
 int main(void) {
@@ -55,7 +58,8 @@ int main(void) {
   size_t inleft = 0, outleft = 0;
   iconv((iconv_t)0, &in, &inleft, &out, &outleft);
   return 0;
-}''', dependencies : iconv_dep, args : ['-Werror'],
+}''', dependencies : iconv_dep,
+      args : ['-Werror=incompatible-pointer-types'],
       name : 'iconv takes a non-const (char **) input argument')
   iconv_const = 'const'
 endif
