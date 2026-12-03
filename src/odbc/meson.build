@@ -73,11 +73,19 @@ endif
 #     scripts only to ELF, so PE restricts exports through the .def instead. PE
 #     has no ELF-style symbol interposition - a *W wrapper's call always binds to
 #     this DLL's own SQL* - so there is no -Bsymbolic equivalent to add.
+#     On 32-bit x86 the .def names the exports undecorated (SQLBindCol) while
+#     the stdcall objects define _SQLBindCol@24; ld matches them but warns for
+#     each one, which -Dwerror's --fatal-warnings turns into a failed link.
+#     --enable-stdcall-fixup says the matching is intended.
 if host_machine.system() == 'darwin'
   odbc_export_args    = ['-Wl,-exported_symbols_list,' + odbc_exp]
   odbc_export_depends = odbc_exp
 elif host_machine.system() == 'windows'
   odbc_export_args    = [odbc_def]
+  if host_machine.cpu_family() == 'x86'
+    odbc_export_args += meson.get_compiler('c').get_supported_link_arguments(
+      '-Wl,--enable-stdcall-fixup')
+  endif
   odbc_export_depends = odbc_def
 else
   odbc_export_args    = ['-Wl,--version-script=' + odbc_map, '-Wl,-Bsymbolic']

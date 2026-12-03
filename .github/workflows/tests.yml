@@ -123,7 +123,7 @@ jobs:
           echo "CPPFLAGS=-I$(brew --prefix unixodbc)/include" >> "$GITHUB_ENV"
           echo "LDFLAGS=-L$(brew --prefix unixodbc)/lib" >> "$GITHUB_ENV"
       - name: Configure
-        run: meson setup build
+        run: meson setup build -Dwerror=true
       - name: Compile
         run: meson compile -C build
       - name: Unit tests
@@ -191,7 +191,7 @@ jobs:
             ${{ matrix.pkg }}-libiconv
             zip
       - name: Configure
-        run: meson setup build
+        run: meson setup build -Dwerror=true
       - name: Compile
         run: meson compile -C build
       - name: Unit tests
@@ -248,7 +248,7 @@ jobs:
           ${{ matrix.target }}-gcc ${{ matrix.target }}-openssl ${{ matrix.target }}-win-iconv
       - uses: actions/checkout@v7
       - name: Configure
-        run: meson setup --cross-file /usr/share/mingw/toolchain-${{ matrix.target }}.meson build
+        run: meson setup -Dwerror=true --cross-file /usr/share/mingw/toolchain-${{ matrix.target }}.meson build
       - name: Compile
         run: meson compile -C build
       - name: Check the DLL's exports
@@ -348,7 +348,7 @@ jobs:
             meson ninja-build pkg-config libssl-dev unixodbc-dev
       - name: Build the driver + tests
         run: |
-          meson setup build
+          meson setup build -Dwerror=true
           meson compile -C build
       # The driver .so path is baked into test_integration (-DSEER_DRIVER_PATH),
       # so the Driver Manager loads it by absolute path from the DRIVER= connect
