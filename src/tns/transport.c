@@ -17,6 +17,9 @@
 
 #include <openssl/ssl.h>
 #include <openssl/err.h>
+#ifndef _WIN32
+#include <arpa/inet.h> /* inet_pton (ws2tcpip.h on Windows) */
+#endif
 
 /* OpenSSL writes to the socket itself, so MSG_NOSIGNAL can't reach those
  * writes; a peer reset would raise SIGPIPE and kill the host application.
@@ -328,6 +331,27 @@ SeerStatus seer_transport_connect_diag(const char *host, uint16_t port, int time
   return SEER_OK;
 }
 
+/* Is host an IPv4 or IPv6 literal rather than a DNS name? */
+static bool host_is_ip(const char *host)
+{
+  unsigned char a[16];
+  return inet_pton(AF_INET, host, a) == 1 || inet_pton(AF_INET6, host, a) == 1;
+}
+
+/* The name the server's certificate must match: its DNS SANs for a host
+ * name, its IP SANs for an address literal. OpenSSL 4.0 deprecates
+ * SSL_set1_host (#446), which took either; its replacements take one kind
+ * each. Returns 1 on success, as the OpenSSL calls do. */
+static int set_expected_peer(SSL *ssl, const char *host, bool ip)
+{
+#if OPENSSL_VERSION_NUMBER >= 0x40000000L
+  return ip ? SSL_set1_ipaddr(ssl, host) : SSL_set1_dnsname(ssl, host);
+#else
+  (void)ip;
+  return SSL_set1_host(ssl, host);
+#endif
+}
+
 SeerStatus seer_transport_start_tls(SeerTransport *t, const char *sni_host, const char *ca_file,
                                     int verify)
 {
@@ -368,9 +392,18 @@ SeerStatus seer_transport_start_tls(SeerTransport *t, const char *sni_host, cons
   }
   SSL_set_fd(ssl, (int)t->fd);
   if (sni_host != NULL && *sni_host) {
-    SSL_set_tlsext_host_name(ssl, sni_host); /* SNI */
-    if (verify)
-      SSL_set1_host(ssl, sni_host); /* hostname verification */
+    bool ip = host_is_ip(sni_host);
+    if (!ip)
+      SSL_set_tlsext_host_name(ssl, sni_host); /* SNI: a host name only (RFC 6066) */
+    /* Without the expected name the handshake would verify the chain but not
+     * whose certificate it is, so failing to set it fails the connect. */
+    if (verify && set_expected_peer(ssl, sni_host, ip) != 1) {
+      seer_log(SEER_LOG_ERROR, "transport: cannot set the expected TLS peer %s: %s", sni_host,
+               ssl_err());
+      SSL_free(ssl);
+      SSL_CTX_free(ctx);
+      return SEER_EPARAM;
+    }
   }
 
   int rc;
