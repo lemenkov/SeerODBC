@@ -19,7 +19,13 @@ add_test_setup('seer',
 # would compile those calls away and leave the tests crashing on what they never
 # filled in (release.yml builds --buildtype=release). The driver itself has no
 # assert().
-test_dep = declare_dependency(compile_args : ['-UNDEBUG'])
+#
+# The tests also build their failure messages from server text with snprintf,
+# where a cut-off message is harmless; gcc's -Wformat-truncation heuristic
+# flags dozens of those, differently at each optimisation level, which would
+# make -Dwerror builds fragile. It stays on for the library and the driver.
+test_dep = declare_dependency(compile_args : ['-UNDEBUG'] +
+  meson.get_compiler('c').get_supported_arguments('-Wno-format-truncation'))
 
 test_reader = executable('test_reader',
   'unit/test_reader.c',

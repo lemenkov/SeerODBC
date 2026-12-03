@@ -25,7 +25,7 @@ It is an independent, clean-room implementation (see CONTRIBUTING.md and
 NOTICE).
 
 %prep
-%autosetup -p1 -n %{name}-%{version}
+%autosetup -p1 -n SeerODBC-%{version}
 
 %build
 %meson
@@ -33,6 +33,9 @@ NOTICE).
 
 %install
 %meson_install
+
+%check
+%meson_test
 
 %files
 %license LICENSE

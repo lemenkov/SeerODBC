@@ -41,6 +41,7 @@ jobs:
       code: ${{ steps.areas.outputs.code }}
       windows: ${{ steps.areas.outputs.windows }}
       macos: ${{ steps.areas.outputs.macos }}
+      fedora: ${{ steps.areas.outputs.fedora }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -58,7 +59,7 @@ jobs:
           else
             # No usable base (a new branch, a force-push): run everything.
             echo "no base '$BASE': running every job"
-            printf 'code=true\nwindows=true\nmacos=true\n' >> "$GITHUB_OUTPUT"
+            printf 'code=true\nwindows=true\nmacos=true\nfedora=true\n' >> "$GITHUB_OUTPUT"
           fi
           cat "$GITHUB_OUTPUT"
 
@@ -94,7 +95,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             meson ninja-build pkg-config libssl-dev unixodbc-dev
       - name: Configure
-        run: meson setup build -Db_sanitize=${{ matrix.sanitize }} -Dwire_corpus=${{ matrix.wire_corpus || false }}
+        run: meson setup build -Dwerror=true -Db_sanitize=${{ matrix.sanitize }} -Dwire_corpus=${{ matrix.wire_corpus || false }}
       - name: Compile
         run: meson compile -C build
       - name: Unit tests
@@ -260,6 +261,35 @@ jobs:
           name: seerodbc-windows-cross-${{ matrix.arch }}
           path: dist/*.zip
           retention-days: 14
+
+  # The tree built the way Fedora builds it (#445): the distribution's
+  # %{optflags} (_FORTIFY_SOURCE=3, hardened -O2) under -Dwerror, the unit
+  # tests, then rpmbuild of the in-tree spec from a tarball of this tree.
+  # #443 (a configure probe misfiring under those flags) slipped through
+  # because nothing built this way. The rawhide leg gives early notice of the
+  # next gcc's warnings and doesn't block a PR.
+  fedora:
+    name: Fedora RPM (${{ matrix.release }})
+    needs: changes
+    if: needs.changes.outputs.fedora == 'true'
+    runs-on: ubuntu-latest
+    container: fedora:${{ matrix.release }}
+    timeout-minutes: 20
+    continue-on-error: ${{ matrix.release == 'rawhide' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        release: ['44', 'rawhide']
+    steps:
+      - name: Install the build dependencies
+        run: >-
+          dnf -y install git rpm-build redhat-rpm-config
+          gcc meson ninja-build openssl-devel unixODBC-devel
+      - uses: actions/checkout@v7
+      - name: Build, test and rpmbuild
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          .github/scripts/fedora-rpm.sh
 
   # Integration tests against a real database server, run across the three public
   # tiers via redistributable gvenzl images: 11g (:1521/XE), 21c (:1521/XEPDB1)
