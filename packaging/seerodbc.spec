@@ -13,9 +13,8 @@ VCS:            git:%{url}.git
 Source:         %{url}/archive/%{version}/%{name}-%{version}.tar.gz
 BuildRequires:  gcc
 BuildRequires:  meson
-BuildRequires:  ninja-build
+BuildRequires:  pkgconfig(odbc)
 BuildRequires:  pkgconfig(openssl)
-BuildRequires:  unixODBC-devel
 Requires:       odbcinst-generate
 
 %description
